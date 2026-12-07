@@ -171,11 +171,11 @@ jobs:
                       android:exported="true"
                       android:configChanges="orientation|screenSize|keyboardHidden">
                       <intent-filter>
-                          <action android:name="android.content.action.OPEN_DOCUMENT_TREE" />
+                          <action android:name="android.intent.action.OPEN_DOCUMENT_TREE" />
                           <category android:name="android.intent.category.DEFAULT" />
                       </intent-filter>
                       <intent-filter>
-                          <action android:name="android.content.action.OPEN_DOCUMENT" />
+                          <action android:name="android.intent.action.OPEN_DOCUMENT" />
                           <category android:name="android.intent.category.DEFAULT" />
                           <category android:name="android.intent.category.OPENABLE" />
                           <data android:mimeType="*/*" />
@@ -196,7 +196,7 @@ jobs:
                       android:grantUriPermissions="true"
                       android:permission="android.permission.MANAGE_DOCUMENTS">
                       <intent-filter>
-                          <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+                          <action android:name="android.provider.action.DOCUMENTS_PROVIDER" />
                       </intent-filter>
                   </provider>
               </application>
