@@ -23,13 +23,14 @@ import java.io.FileNotFoundException
  * permission grant survives reboots because the document IDs are
  * stable (volume id + relative path).
  */
+/** One storage volume the provider can expose (internal storage or a USB drive). */
+data class Volume(val id: String, val title: String, val dir: File)
+
 class FilesProvider : DocumentsProvider() {
 
     companion object {
         const val AUTHORITY = "com.lynxosfiles.app.files"
         private const val SEP = "|"
-
-        data class Volume(val id: String, val title: String, val dir: File)
 
         fun listVolumes(): List<Volume> {
             val out = ArrayList<Volume>()

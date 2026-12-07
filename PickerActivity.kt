@@ -39,10 +39,10 @@ class PickerActivity : Activity() {
 
     private var treeMode = true
     private var atRootList = true
-    private var currentVolume: FilesProvider.Volume? = null
+    private var currentVolume: Volume? = null
     private var currentDir: File? = null
     private var entries: List<File> = emptyList()
-    private var rootVolumes: List<FilesProvider.Volume> = emptyList()
+    private var rootVolumes: List<Volume> = emptyList()
 
     private lateinit var titleView: TextView
     private lateinit var pathView: TextView
