@@ -193,22 +193,24 @@ class PickerActivity : Activity() {
     }
 
     private fun finishWithUri(uri: Uri) {
-        val result = Intent()
-        result.data = uri
-        result.addFlags(
+        val grantFlags =
             Intent.FLAG_GRANT_READ_URI_PERMISSION or
                 Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
-                Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
-        )
+                Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or
+                Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
+        val result = Intent()
+        result.data = uri
+        result.addFlags(grantFlags)
+        // Some receivers read the granted URI from ClipData instead of data.
+        try {
+            result.clipData = android.content.ClipData.newUri(contentResolver, "Selected folder", uri)
+        } catch (e: Exception) {
+            // data alone is the standard path.
+        }
         val caller = callingPackage
         if (caller != null) {
             try {
-                grantUriPermission(
-                    caller, uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                        Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
-                        Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
-                )
+                grantUriPermission(caller, uri, grantFlags)
             } catch (e: Exception) {
                 // The flags on the result intent still carry the grant.
             }

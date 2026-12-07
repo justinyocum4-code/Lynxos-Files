@@ -30,7 +30,7 @@ class FilesProvider : DocumentsProvider() {
 
     companion object {
         const val AUTHORITY = "com.lynxosfiles.app.files"
-        private const val SEP = "|"
+        private const val SEP = ":"
 
         fun listVolumes(): List<Volume> {
             val out = ArrayList<Volume>()
@@ -147,7 +147,7 @@ class FilesProvider : DocumentsProvider() {
                 )
                 Document.COLUMN_MIME_TYPE -> row.add(mimeOf(file))
                 Document.COLUMN_FLAGS -> row.add(flagsOf(file))
-                Document.COLUMN_SIZE -> row.add(if (file.isDirectory) null else file.length())
+                Document.COLUMN_SIZE -> row.add(if (file.isDirectory) 0L else file.length())
                 Document.COLUMN_LAST_MODIFIED -> row.add(file.lastModified())
                 else -> row.add(null)
             }
