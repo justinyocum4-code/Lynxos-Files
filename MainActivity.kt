@@ -273,6 +273,9 @@ class BrowserActivity : Activity() {
         adapter = BrowserAdapter()
         listView.adapter = adapter
         listView.setOnItemClickListener { _, _, position, _ -> onEntryClicked(position) }
+        listView.setOnItemLongClickListener { _, _, position, _ ->
+            onEntryLongPressed(position)
+        }
 
         setContentView(root)
         showRoots()
@@ -368,8 +371,36 @@ class BrowserActivity : Activity() {
         if (f.isDirectory) {
             showDir(f)
         } else {
-            announce("File: " + f.name + ", " + humanSize(f.length()) + ". To move it, tap Move a file or folder.")
+            announce("File: " + f.name + ", " + humanSize(f.length()) + ". To move it, hold down on it and choose Move.")
         }
+    }
+
+    /**
+     * Hold-down menu on a file or folder (v1.1.1): the file list can
+     * be long, so the move action lives on the item itself instead
+     * of only on a button below the list. TalkBack reaches this with
+     * double-tap and hold. Returns true when the press was handled.
+     */
+    private fun onEntryLongPressed(position: Int): Boolean {
+        if (busy || atRootList) return false
+        if (selectMode || pendingMove != null) return true
+        val dir = currentDir ?: return false
+        val hasUp = parentOf(dir) != null
+        var idx = position
+        if (hasUp) {
+            if (position == 0) return true
+            idx = position - 1
+        }
+        if (idx < 0 || idx >= entries.size) return false
+        val f = entries[idx]
+        val moveLabel = if (f.isDirectory) "Move this folder" else "Move this file"
+        AlertDialog.Builder(this)
+            .setTitle(f.name)
+            .setItems(arrayOf(moveLabel, "Cancel")) { _, which ->
+                if (which == 0) pickMoveSource(f)
+            }
+            .show()
+        return true
     }
 
     private fun parentOf(dir: File): File? {
