@@ -394,13 +394,96 @@ class BrowserActivity : Activity() {
         if (idx < 0 || idx >= entries.size) return false
         val f = entries[idx]
         val moveLabel = if (f.isDirectory) "Move this folder" else "Move this file"
+        val deleteLabel = if (f.isDirectory) "Delete this folder" else "Delete this file"
         AlertDialog.Builder(this)
             .setTitle(f.name)
-            .setItems(arrayOf(moveLabel, "Cancel")) { _, which ->
+            .setItems(arrayOf(moveLabel, deleteLabel, "Cancel")) { _, which ->
                 if (which == 0) pickMoveSource(f)
+                if (which == 1) confirmDelete(f)
             }
             .show()
         return true
+    }
+
+    // ---- Delete ----
+
+    private fun confirmDelete(f: File) {
+        val msg = if (f.isDirectory) {
+            "This folder and everything inside it will be deleted. This cannot be undone."
+        } else {
+            "This file will be deleted. This cannot be undone."
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Delete " + f.name + "?")
+            .setMessage(msg)
+            .setPositiveButton("Delete") { _, _ -> doDelete(f) }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun doDelete(f: File) {
+        busy = true
+        updateButtons()
+        announce("Deleting " + f.name + ".")
+        Thread {
+            try {
+                val total = countItems(f)
+                val progress = DeleteProgress(f.name, total)
+                deleteCounter = 0L
+                deleteCounting(f) { n -> progress.onDeleted(n) }
+                if (f.exists()) {
+                    throw IOException(f.name + " is still there")
+                }
+                runOnUiThread {
+                    busy = false
+                    refreshCurrent()
+                    announce("Deleted " + f.name + ".")
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    busy = false
+                    refreshCurrent()
+                    announce("Delete failed: " + f.name + " could not be fully deleted. It may be in use, or this storage may not allow changes here.")
+                }
+            }
+        }.start()
+    }
+
+    /** Speaks delete progress at 25 percent steps so a long delete is never silent. */
+    inner class DeleteProgress(private val name: String, private val total: Long) {
+        private var lastStep = 0
+        fun onDeleted(done: Long) {
+            if (total <= 0L) return
+            val pct = ((done * 100L) / total).toInt()
+            val step = pct / 25
+            if (step > lastStep && pct < 100) {
+                lastStep = step
+                val msg = "Deleting " + name + ": " + (step * 25) + " percent."
+                runOnUiThread { announce(msg) }
+            }
+        }
+    }
+
+    private fun countItems(f: File): Long {
+        if (!f.isDirectory) return 1L
+        var n = 1L
+        val kids = f.listFiles() ?: return n
+        for (k in kids) n += countItems(k)
+        return n
+    }
+
+    private var deleteCounter = 0L
+
+    private fun deleteCounting(f: File, onDeleted: (Long) -> Unit) {
+        if (f.isDirectory) {
+            val kids = f.listFiles()
+            if (kids != null) {
+                for (k in kids) deleteCounting(k, onDeleted)
+            }
+        }
+        f.delete()
+        deleteCounter += 1L
+        onDeleted(deleteCounter)
     }
 
     private fun parentOf(dir: File): File? {
